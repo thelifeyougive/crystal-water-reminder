@@ -1,0 +1,96 @@
+name: Build Android APK
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Sync web assets into Android project
+        run: npx cap sync android
+
+      - name: Set app version to 1.0.0 (versionCode 1)
+        run: |
+          sed -i -E 's/versionCode [0-9]+/versionCode 1/' android/app/build.gradle
+          sed -i -E 's/versionName "[^"]*"/versionName "1.0.0"/' android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
+
+      - name: Ensure notification and internet permissions
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          # SCHEDULE_EXACT_ALARM (not USE_EXACT_ALARM): USE_EXACT_ALARM is reserved
+          # for alarm-clock/calendar apps; a reminder app should request exact-alarm
+          # access via SCHEDULE_EXACT_ALARM, which the user can grant in settings.
+          # Without the grant, notifications still fire, just possibly inexactly.
+          permissions = [
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.SCHEDULE_EXACT_ALARM",
+              "android.permission.INTERNET",
+          ]
+          additions = "".join(
+              f'    <uses-permission android:name="{p}" />\n'
+              for p in permissions if p not in text
+          )
+          if additions:
+              text = text.replace("<application", additions + "    <application", 1)
+              manifest.write_text(text)
+          print(manifest.read_text())
+          PY
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Name the APK for release
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk crystal-water-reminder-v1.0.0.apk
+
+      - name: Upload APK as Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: crystal-water-reminder-v1.0.0
+          path: crystal-water-reminder-v1.0.0.apk
+
+      - name: Publish or update GitHub release v1.0.0
+        run: |
+          if ! gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release create v1.0.0 \
+              --title "Crystal Water Reminder v1.0.0" \
+              --notes "First release of Crystal Water Reminder: crystal-glass hydration tracking with an animated filling orb, 12 drink types, pace coach, streaks, history and achievements, smart sip reminders, live appearance settings, and optional AI hydration estimates using your own Google AI Studio (Gemini) key, stored only on your device. This APK is debug-signed; if a future build uses a different signing key, uninstall the old app once before installing the new one."
+          fi
+          gh release upload v1.0.0 crystal-water-reminder-v1.0.0.apk --clobber
