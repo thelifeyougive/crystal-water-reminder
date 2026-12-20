@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Crystal Water Reminder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
+
+<div id="reminderBanner" class="reminder-banner glass" hidden>
+  <div class="rb-text"><strong>💧 Time for a sip!</strong><span id="reminderBannerText">Your body will thank you.</span></div>
+  <button id="reminderBannerLog" class="btn btn-small" type="button">Log water</button>
+  <button id="reminderBannerClose" class="icon-btn" type="button" aria-label="Dismiss reminder">✕</button>
+</div>
+
+<main id="app">
+  <!-- TODAY -->
+  <section id="tab-today" class="tab-panel active" aria-label="Today">
+    <header class="app-header">
+      <div>
+        <h1>Crystal Water</h1>
+        <p id="todayDate" class="subtitle"></p>
+      </div>
+      <div id="streakBadge" class="streak-badge glass" title="Day streak">🔥 <span id="streakCount">0</span></div>
+    </header>
+
+    <div class="orb-card glass">
+      <div class="orb-wrap">
+        <div class="orb" id="orb" role="img" aria-label="Daily hydration progress">
+          <div class="orb-water" id="orbWater">
+            <div class="wave wave1"></div>
+            <div class="wave wave2"></div>
+            <div class="bubbles" id="bubbles"></div>
+          </div>
+          <div class="orb-shine"></div>
+          <div class="orb-center">
+            <div class="orb-pct" id="orbPct">0%</div>
+            <div class="orb-amount" id="orbAmount">0 ml</div>
+            <div class="orb-goal" id="orbGoal">of 2,500 ml</div>
+          </div>
+        </div>
+      </div>
+      <p id="paceCoach" class="pace-coach"></p>
+      <p id="nextSip" class="next-sip"></p>
+    </div>
+
+    <div class="card glass">
+      <h2>What are you drinking?</h2>
+      <div id="drinkGrid" class="drink-grid"></div>
+
+      <h3>How much?</h3>
+      <div id="quickAmounts" class="quick-amounts"></div>
+      <div class="slider-row">
+        <input id="amountSlider" type="range" min="50" max="1000" step="10" value="250" aria-label="Custom amount in millilitres">
+        <span id="amountLabel" class="amount-label">250 ml</span>
+      </div>
+      <p id="creditPreview" class="credit-preview"></p>
+
+      <label class="field-label" for="drinkDetails">Details for AI (optional)</label>
+      <input id="drinkDetails" class="text-input" type="text" maxlength="140" placeholder="e.g. orange juice with pulp, no added sugar" autocomplete="off">
+
+      <div class="ai-row">
+        <button id="askAiBtn" class="btn btn-ghost" type="button">✨ Ask AI how much of this counts</button>
+      </div>
+      <div id="aiResult" class="ai-result" hidden></div>
+      <p id="aiStatus" class="ai-status"></p>
+
+      <button id="logBtn" class="btn btn-primary btn-big" type="button">💧 Drink!</button>
+      <button id="undoBtn" class="btn btn-ghost" type="button" hidden>↩ Undo last drink</button>
+    </div>
+
+    <div class="card glass">
+      <h2>Today's splashes</h2>
+      <ul id="timeline" class="timeline"></ul>
+      <p id="timelineEmpty" class="empty-note">Nothing logged yet today. Your first sip awaits! 💦</p>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history" class="tab-panel" aria-label="History">
+    <header class="app-header"><div><h1>History</h1><p class="subtitle">Your hydration journey</p></div></header>
+
+    <div class="card glass">
+      <div class="seg-control" role="tablist" aria-label="History range">
+        <button id="range7" class="seg-btn active" type="button">7 days</button>
+        <button id="range30" class="seg-btn" type="button">30 days</button>
+      </div>
+      <div id="historyChart" class="history-chart"></div>
+      <div class="stat-grid">
+        <div class="stat"><span class="stat-value" id="statAvg">–</span><span class="stat-label">Daily average</span></div>
+        <div class="stat"><span class="stat-value" id="statBest">–</span><span class="stat-label">Best day</span></div>
+        <div class="stat"><span class="stat-value" id="statGoalDays">–</span><span class="stat-label">Goal days</span></div>
+        <div class="stat"><span class="stat-value" id="statStreak">–</span><span class="stat-label">Current streak</span></div>
+      </div>
+    </div>
+
+    <div class="card glass">
+      <h2>Achievements</h2>
+      <div id="achievements" class="achievements"></div>
+    </div>
+  </section>
+
+  <!-- REMIND -->
+  <section id="tab-remind" class="tab-panel" aria-label="Reminders">
+    <header class="app-header"><div><h1>Reminders</h1><p class="subtitle">Gentle nudges, never at night</p></div></header>
+
+    <div class="card glass">
+      <div class="setting-row">
+        <div><span class="setting-name">Sip reminders</span><span class="setting-hint">Nudge me to drink during the day</span></div>
+        <label class="switch"><input id="remindersEnabled" type="checkbox"><span class="track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Remind me every</span><span class="setting-hint">Between sips</span></div>
+        <select id="reminderInterval" class="select-input">
+          <option value="30">30 min</option>
+          <option value="45">45 min</option>
+          <option value="60">1 hour</option>
+          <option value="90">1.5 hours</option>
+          <option value="120">2 hours</option>
+          <option value="180">3 hours</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Wake up</span><span class="setting-hint">Reminders start</span></div>
+        <input id="wakeTime" class="time-input" type="time" value="07:00">
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Bedtime</span><span class="setting-hint">Reminders stop</span></div>
+        <input id="sleepTime" class="time-input" type="time" value="22:00">
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Chime sound</span><span class="setting-hint">Play a soft chime in-app</span></div>
+        <label class="switch"><input id="chimeEnabled" type="checkbox"><span class="track"></span></label>
+      </div>
+      <p id="nextReminderInfo" class="info-note"></p>
+      <p id="notificationStatus" class="info-note"></p>
+      <button id="applyRemindersBtn" class="btn btn-primary" type="button">Apply reminders</button>
+    </div>
+  </section>
+
+  <!-- YOU -->
+  <section id="tab-you" class="tab-panel" aria-label="You and settings">
+    <header class="app-header"><div><h1>You</h1><p class="subtitle">Goal, looks &amp; AI</p></div></header>
+
+    <div class="card glass">
+      <h2>Daily goal</h2>
+      <div class="setting-row">
+        <div><span class="setting-name">Weight</span><span class="setting-hint">For the goal calculator</span></div>
+        <span class="inline-input"><input id="weightKg" class="number-input" type="number" min="20" max="300" step="1" inputmode="numeric"> kg</span>
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Activity level</span></div>
+        <select id="activityLevel" class="select-input">
+          <option value="sedentary">Sedentary</option>
+          <option value="light">Light</option>
+          <option value="active">Active</option>
+          <option value="athlete">Athlete</option>
+        </select>
+      </div>
+      <p id="goalSuggestion" class="info-note"></p>
+      <button id="useSuggestedGoalBtn" class="btn btn-ghost" type="button">Use suggested goal</button>
+      <div class="setting-row">
+        <div><span class="setting-name">Daily goal</span><span class="setting-hint">Set it yourself</span></div>
+        <span class="inline-input"><input id="goalMl" class="number-input" type="number" min="500" max="8000" step="50" inputmode="numeric"> ml</span>
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Units</span></div>
+        <div class="seg-control seg-small">
+          <button id="unitsMl" class="seg-btn active" type="button">ml</button>
+          <button id="unitsOz" class="seg-btn" type="button">oz</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card glass">
+      <h2>Appearance</h2>
+      <div class="mini-preview glass" aria-hidden="true">
+        <div class="mini-orb"><div class="mini-water"></div><span>💧</span></div>
+        <div class="mini-lines"><span class="mini-line long"></span><span class="mini-line"></span></div>
+      </div>
+      <h3>Accent color</h3>
+      <div id="paletteRow" class="palette-row"></div>
+      <div class="setting-row">
+        <div><span class="setting-name">Theme</span></div>
+        <div class="seg-control seg-small" id="themeControl">
+          <button class="seg-btn" type="button" data-theme-choice="auto">Auto</button>
+          <button class="seg-btn" type="button" data-theme-choice="light">Light</button>
+          <button class="seg-btn" type="button" data-theme-choice="dark">Dark</button>
+        </div>
+      </div>
+      <div class="setting-col">
+        <div class="setting-row no-border"><span class="setting-name">Glass clarity</span><span id="clarityValue" class="setting-value"></span></div>
+        <input id="glassClarity" type="range" min="0" max="100" step="1" aria-label="Glass clarity">
+      </div>
+      <div class="setting-col">
+        <div class="setting-row no-border"><span class="setting-name">Blur strength</span><span id="blurValue" class="setting-value"></span></div>
+        <input id="glassBlur" type="range" min="0" max="40" step="1" aria-label="Blur strength">
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Glass outlines</span></div>
+        <label class="switch"><input id="glassOutlines" type="checkbox"><span class="track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Always blur</span><span class="setting-hint">Blur every glass surface</span></div>
+        <label class="switch"><input id="alwaysBlur" type="checkbox"><span class="track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div><span class="setting-name">Animation speed</span></div>
+        <div class="seg-control seg-small" id="animControl">
+          <button class="seg-btn" type="button" data-anim-choice="off">Off</button>
+          <button class="seg-btn" type="button" data-anim-choice="slow">Slow</button>
+          <button class="seg-btn" type="button" data-anim-choice="normal">Normal</button>
+          <button class="seg-btn" type="button" data-anim-choice="fast">Fast</button>
+        </div>
+      </div>
+      <div class="setting-col">
+        <div class="setting-row no-border"><span class="setting-name">Interface size</span><span id="uiSizeValue" class="setting-value"></span></div>
+        <input id="uiSize" type="range" min="85" max="120" step="1" aria-label="Interface size">
+      </div>
+    </div>
+
+    <div class="card glass" id="aiSection">
+      <h2>✨ AI hydration</h2>
+      <p class="info-note">Add your own free Google AI Studio (Gemini) API key and the AI estimates how much of each drink really counts toward hydration — juice sugar, coffee caffeine and all. Your key stays <strong>only on this device</strong>; it is never sent anywhere except Google when you tap “Ask AI”.</p>
+      <ol class="steps">
+        <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li>
+        <li>Sign in and tap “Create API key”</li>
+        <li>Copy the key and paste it below</li>
+      </ol>
+      <div id="apiKeySaved" hidden>
+        <p class="info-note">Saved key: <code id="apiKeyMasked"></code></p>
+        <div class="btn-row">
+          <button id="apiKeyTestBtn" class="btn btn-ghost btn-small" type="button">Test</button>
+          <button id="apiKeyShowBtn" class="btn btn-ghost btn-small" type="button">Show</button>
+          <button id="apiKeyReplaceBtn" class="btn btn-ghost btn-small" type="button">Replace</button>
+          <button id="apiKeyRemoveBtn" class="btn btn-ghost btn-small" type="button">Remove</button>
+        </div>
+      </div>
+      <div id="apiKeyForm">
+        <label class="field-label" for="apiKeyInput">Gemini API key</label>
+        <input id="apiKeyInput" class="text-input" type="password" placeholder="Paste your key here" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="apiKeySaveBtn" class="btn btn-primary" type="button">Save key on this device</button>
+      </div>
+      <p id="apiKeyStatus" class="ai-status"></p>
+      <div class="setting-col">
+        <label class="field-label" for="geminiModel">Gemini model (advanced)</label>
+        <input id="geminiModel" class="text-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="setting-hint">Leave as-is unless Google renames the model.</p>
+      </div>
+    </div>
+
+    <p class="footer-note">Crystal Water Reminder v1.0.0 · Your data never leaves this device.</p>
+  </section>
+</main>
+
+<nav id="bottomNav" class="bottom-nav glass" aria-label="Main">
+  <div id="navPill" class="nav-pill" aria-hidden="true"></div>
+  <button class="nav-btn active" type="button" data-tab="today"><span class="nav-icon">💧</span><span class="nav-label">Today</span></button>
+  <button class="nav-btn" type="button" data-tab="history"><span class="nav-icon">📊</span><span class="nav-label">History</span></button>
+  <button class="nav-btn" type="button" data-tab="remind"><span class="nav-icon">⏰</span><span class="nav-label">Remind</span></button>
+  <button class="nav-btn" type="button" data-tab="you"><span class="nav-icon">🎨</span><span class="nav-label">You</span></button>
+</nav>
+
+<div id="toast" class="toast glass" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
